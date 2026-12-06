@@ -28,6 +28,7 @@ export function canonicalJson(value: unknown): string {
 }
 
 function serialize(v: unknown): string {
+  if (v === undefined) return "null"; // same as JSON.stringify inside an array
   if (v === null || typeof v !== "object") return JSON.stringify(v);
   if (Array.isArray(v)) return `[${v.map(serialize).join(",")}]`;
   const entries = Object.entries(v as Record<string, unknown>)
