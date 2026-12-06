@@ -1,0 +1,38 @@
+{
+  "name": "clawmark-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Clawmark backend: control tests with signed evidence packs, issuer monitor, maker-checker mint/burn, redemption operations, REST API and webhooks",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "migrate": "tsx src/cli/migrate.ts",
+    "user:create": "tsx src/cli/create-user.ts",
+    "control:run": "tsx src/cli/run-control-test.ts",
+    "evidence:verify": "tsx src/cli/verify-evidence.ts",
+    "testnet:activity": "tsx src/cli/testnet-activity.ts",
+    "webhook:receive": "tsx src/cli/webhook-receiver.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "dotenv": "^17.4.2",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

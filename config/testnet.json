@@ -1,0 +1,40 @@
+{
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "rpc_url": "https://soroban-testnet.stellar.org",
+  "deployed_at": "2026-12-05T23:10:25Z",
+  "contracts": {
+    "redemption_queue": "CBE6LJIYLTZMVPOKQW2EXFLEKOYHXE3NMPWPCSH6QWYT7YP2MZV6EYTR",
+    "control_registry": "CAVG2HPDRPMEVT2VN7U3OAA75SIZWNG3RP723RPR5PWL567XRR6UAXY3"
+  },
+  "assets": {
+    "CMUSD": {
+      "kind": "StellarAsset",
+      "code": "CMUSD",
+      "issuer": "GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63",
+      "sac": "CAI2L5F4CTKGRNBUNIKIUOU4YESGRRR7RILVIE4YXVKLR3AQAQ3ZJZOI",
+      "policy_file": "deployments/policies/CMUSD.md",
+      "policy_hash": "3c366e3d6e2bef38dd6a65b47ecda72c6110043c1baab67fb24c48dd6582205c"
+    },
+    "CMFUND": {
+      "kind": "OzRwa",
+      "token": "CACWZ5PLTGCSUHUZTSZ6MC3LUZAF6ZUGX3TP7APKK3XKWFAGZBIUBFSU",
+      "compliance": "CAE3AKJNZZF467EXZ7IR56KAKP4PNLU7VH45WALN43JI3CZ4TEQKGTLB",
+      "identity_verifier": "CAWDGKZCSMO6GKWON6PPQWVXWGMJBOTZHT54NF3THFUD2AHY25CHT3OO",
+      "policy_file": "deployments/policies/CMFUND.md",
+      "policy_hash": "d4b7d92c7734e0e453b5d639284405bd9cb16c6d7c12559e7b82a3ebfc3d9a5c"
+    }
+  },
+  "accounts": {
+    "queue_admin": "GD3JQM7E3GWU6LX25GASEWL5PFHVQH3ETNTYK6D5FMRLCXSHG3YZKAFZ",
+    "operator": "GCXTDSVY3VYRGLL2GVO3YQFUUIZCGTEAIRXEGXBDQZTZNTAVJ6ND6CWJ",
+    "attester": "GAFUSCZPMRSSTB2ZCZY3WMCV75XFHZONB7O43SNXM5THO7MY32R3WG4R",
+    "holders": [
+      "GBJLH6LSPWNJVFH7AYLRUZ6MUEJGP5JFRCWMGVQ5X4NLUDA637AEJPH6",
+      "GAHIVN4GCQR3ONPKB2QLUGKUQ7ZRTJLCAKPYBKXIYHSXPIHOSXY542NJ"
+    ],
+    "control_test_holder": "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ"
+  },
+  "start_ledger": 6097600,
+  "policy_base_url": "https://github.com/clawmarkhq/clawmark-contracts/blob/main/"
+}
