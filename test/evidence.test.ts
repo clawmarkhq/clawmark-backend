@@ -45,3 +45,7 @@ test("a signature from another key does not verify", () => {
   const forged = { ...signed, signature: { ...signed.signature!, signer: Keypair.random().publicKey() } };
   assert.equal(verifyPack(forged).ok, false);
 });
+
+test("canonical JSON drops undefined values and keeps null", () => {
+  assert.equal(canonicalJson({ a: undefined, b: null, c: [undefined] }), '{"b":null,"c":[null]}');
+});
