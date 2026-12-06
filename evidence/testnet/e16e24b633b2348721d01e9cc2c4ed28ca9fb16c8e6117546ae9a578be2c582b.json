@@ -1,0 +1,244 @@
+{
+  "schema": "clawmark.evidence/v1",
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "test_id": 1,
+  "asset": {
+    "id": "CMUSD",
+    "kind": "StellarAsset",
+    "contract": "CAI2L5F4CTKGRNBUNIKIUOU4YESGRRR7RILVIE4YXVKLR3AQAQ3ZJZOI",
+    "code": "CMUSD",
+    "issuer": "GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63"
+  },
+  "holder": "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+  "amount": "1",
+  "started_at": "2026-12-06T04:04:32.129Z",
+  "finished_at": "2026-12-06T04:05:04.499Z",
+  "preflight": {
+    "issuer": "GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63",
+    "issuer_flags": {
+      "auth_required": true,
+      "auth_revocable": true,
+      "auth_immutable": false,
+      "auth_clawback_enabled": true
+    },
+    "sac_admin": "GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63",
+    "holder_trustline": {
+      "authorized": true,
+      "clawback_enabled": true,
+      "balance": "990000000"
+    }
+  },
+  "steps": [
+    {
+      "name": "freeze",
+      "description": "Issuer revokes the holder's authorization (classic SetTrustLineFlags)",
+      "expected": "success",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "ab417c9e27e896168d1bfcb31ad4e81e4bf3b45686fc9f2b2eb2875de8943d02",
+      "ledger": 6101246,
+      "closed_at": "2026-12-06T04:04:38.000Z",
+      "tx_successful": true,
+      "result_code": "txSuccess",
+      "op_result_codes": [
+        "setTrustLineFlagsSuccess"
+      ],
+      "details": {
+        "cap67_events": [
+          {
+            "topics": [
+              "set_authorized",
+              "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+              "CMUSD:GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63"
+            ],
+            "data": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "frozen_holder_cannot_send",
+      "description": "Frozen holder tries to pay 0.0000001 CMUSD",
+      "expected": "transaction fails with paymentSrcNotAuthorized",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "f3cab2fbd775c72178b31236d5e5b1c52c6523d727738bb61b999cd1963e4c36",
+      "ledger": 6101247,
+      "closed_at": "2026-12-06T04:04:43.000Z",
+      "tx_successful": false,
+      "result_code": "txFailed",
+      "op_result_codes": [
+        "paymentSrcNotAuthorized"
+      ]
+    },
+    {
+      "name": "unauthorized_holder_cannot_receive",
+      "description": "Issuer tries to pay 0.0000001 CMUSD to the frozen holder",
+      "expected": "transaction fails with paymentNotAuthorized",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "29a9d30960f219cd839d16728c576355d09434bab872901e22ed1165abaa6acb",
+      "ledger": 6101248,
+      "closed_at": "2026-12-06T04:04:48.000Z",
+      "tx_successful": false,
+      "result_code": "txFailed",
+      "op_result_codes": [
+        "paymentNotAuthorized"
+      ]
+    },
+    {
+      "name": "unfreeze",
+      "description": "Issuer restores the holder's authorization",
+      "expected": "success",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "578f3c55fc2e47aa65c1c622f69f15047b442d4a57db10a6e7762664ea4316b9",
+      "ledger": 6101249,
+      "closed_at": "2026-12-06T04:04:53.000Z",
+      "tx_successful": true,
+      "result_code": "txSuccess",
+      "op_result_codes": [
+        "setTrustLineFlagsSuccess"
+      ],
+      "details": {
+        "cap67_events": [
+          {
+            "topics": [
+              "set_authorized",
+              "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+              "CMUSD:GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63"
+            ],
+            "data": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "unfrozen_holder_can_send",
+      "description": "Holder pays 0.0000001 CMUSD back to the issuer (burns it)",
+      "expected": "success",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "863e94fa846643cb70020adabc11ba5ef08cb25c33d67cd7840b1db774aed5b6",
+      "ledger": 6101250,
+      "closed_at": "2026-12-06T04:04:58.000Z",
+      "tx_successful": true,
+      "result_code": "txSuccess",
+      "op_result_codes": [
+        "paymentSuccess"
+      ]
+    },
+    {
+      "name": "registry_atomic_run",
+      "description": "Control registry freezes, unfreezes and claws back through the SAC in one transaction, checking the token after each step",
+      "expected": "run recorded with passed=true",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "4246be9021a17ce3da08da479ad77bfd740a01647c4e91d8a020456b03841294",
+      "ledger": 6101251,
+      "closed_at": "2026-12-06T04:05:03.000Z",
+      "tx_successful": true,
+      "result_code": "txSuccess",
+      "op_result_codes": [
+        "invokeHostFunctionSuccess"
+      ],
+      "details": {
+        "run_id": "2",
+        "steps": [
+          {
+            "control": "Freeze",
+            "call_ok": true,
+            "probe_ok": true,
+            "error_code": 0
+          },
+          {
+            "control": "Unfreeze",
+            "call_ok": true,
+            "probe_ok": true,
+            "error_code": 0
+          },
+          {
+            "control": "Seize",
+            "call_ok": true,
+            "probe_ok": true,
+            "error_code": 0
+          }
+        ]
+      }
+    }
+  ],
+  "registry_run": {
+    "contract": "CAVG2HPDRPMEVT2VN7U3OAA75SIZWNG3RP723RPR5PWL567XRR6UAXY3",
+    "run_id": "2",
+    "tx_hash": "4246be9021a17ce3da08da479ad77bfd740a01647c4e91d8a020456b03841294",
+    "ledger": 6101251,
+    "closed_at": "2026-12-06T04:05:03.000Z",
+    "passed": true,
+    "authorizer": "GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63",
+    "attester": "GAFUSCZPMRSSTB2ZCZY3WMCV75XFHZONB7O43SNXM5THO7MY32R3WG4R",
+    "balance_before": "989999999",
+    "balance_after": "979999999",
+    "steps": [
+      {
+        "control": "Freeze",
+        "call_ok": true,
+        "probe_ok": true,
+        "error_code": 0
+      },
+      {
+        "control": "Unfreeze",
+        "call_ok": true,
+        "probe_ok": true,
+        "error_code": 0
+      },
+      {
+        "control": "Seize",
+        "call_ok": true,
+        "probe_ok": true,
+        "error_code": 0
+      }
+    ],
+    "token_events": [
+      {
+        "topics": [
+          "set_authorized",
+          "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+          "CMUSD:GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63"
+        ],
+        "data": false
+      },
+      {
+        "topics": [
+          "set_authorized",
+          "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+          "CMUSD:GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63"
+        ],
+        "data": true
+      },
+      {
+        "topics": [
+          "clawback",
+          "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+          "CMUSD:GDLTMYBU2VYL6XYYJOSXHYVQ43F4GJVEGUF7U6QRPFOIUZPRZAADKK63"
+        ],
+        "data": "10000000"
+      }
+    ]
+  },
+  "summary": {
+    "passed": true,
+    "failed_steps": []
+  },
+  "notes": [
+    "CMUSD is a testnet test asset with no value.",
+    "Steps with simulated=true were run as simulations and not submitted.",
+    "Check each tx_hash on the network to confirm the steps happened as described."
+  ],
+  "signature": {
+    "algorithm": "ed25519-sha256",
+    "signer": "GAFUSCZPMRSSTB2ZCZY3WMCV75XFHZONB7O43SNXM5THO7MY32R3WG4R",
+    "hash": "e16e24b633b2348721d01e9cc2c4ed28ca9fb16c8e6117546ae9a578be2c582b",
+    "value": "x/EdV5v4X+RmB3jzHqkecDoiSN9TOGL37gFCUtEfSlvnAaYOD0WUhTx5c7pxAcBSHvVXADTU+G0cAbM333h6AA=="
+  }
+}

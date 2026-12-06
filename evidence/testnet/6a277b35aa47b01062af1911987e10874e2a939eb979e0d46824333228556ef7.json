@@ -1,0 +1,224 @@
+{
+  "schema": "clawmark.evidence/v1",
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "test_id": 2,
+  "asset": {
+    "id": "CMFUND",
+    "kind": "OzRwa",
+    "contract": "CACWZ5PLTGCSUHUZTSZ6MC3LUZAF6ZUGX3TP7APKK3XKWFAGZBIUBFSU"
+  },
+  "holder": "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+  "amount": "1",
+  "started_at": "2026-12-06T04:06:15.588Z",
+  "finished_at": "2026-12-06T04:06:39.771Z",
+  "preflight": {
+    "token_admin": "GD3JQM7E3GWU6LX25GASEWL5PFHVQH3ETNTYK6D5FMRLCXSHG3YZKAFZ",
+    "operator": "GCXTDSVY3VYRGLL2GVO3YQFUUIZCGTEAIRXEGXBDQZTZNTAVJ6ND6CWJ",
+    "operator_is_manager": true,
+    "operator_is_burner": true,
+    "compliance": "CAE3AKJNZZF467EXZ7IR56KAKP4PNLU7VH45WALN43JI3CZ4TEQKGTLB",
+    "identity_verifier": "CAWDGKZCSMO6GKWON6PPQWVXWGMJBOTZHT54NF3THFUD2AHY25CHT3OO",
+    "holder_verified": true,
+    "holder_frozen": false,
+    "holder_balance": "0"
+  },
+  "steps": [
+    {
+      "name": "prepare_fund",
+      "description": "Mint 5 CMFUND to the test holder",
+      "expected": "success",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "32c4fcb2ad43c7386016233ef03eb25149cc1f6f622c2605d8c85b985a3cb024",
+      "ledger": 6101267,
+      "closed_at": "2026-12-06T04:06:23.000Z",
+      "tx_successful": true,
+      "result_code": "txSuccess",
+      "op_result_codes": [
+        "invokeHostFunctionSuccess"
+      ]
+    },
+    {
+      "name": "freeze",
+      "description": "Operator freezes the holder (set_address_frozen)",
+      "expected": "success",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "55528bc1038cdf00b341ae8935d4789c7d474cfd0f31b705d213cb82b5cca12e",
+      "ledger": 6101268,
+      "closed_at": "2026-12-06T04:06:28.000Z",
+      "tx_successful": true,
+      "result_code": "txSuccess",
+      "op_result_codes": [
+        "invokeHostFunctionSuccess"
+      ],
+      "details": {
+        "events": [
+          {
+            "topics": [
+              "address_frozen",
+              "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+              true
+            ],
+            "data": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "frozen_holder_cannot_send",
+      "description": "Frozen holder tries to transfer 1 base unit to GBJLH6LSPWNJVFH7AYLRUZ6MUEJGP5JFRCWMGVQ5X4NLUDA637AEJPH6",
+      "expected": "simulation fails with Error(Contract, #302) AddressFrozen",
+      "passed": true,
+      "simulated": true,
+      "error": "HostError: Error(Contract, #302)"
+    },
+    {
+      "name": "unfreeze",
+      "description": "Operator unfreezes the holder",
+      "expected": "success",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "72fe0ff19ce936c3ef34dd288184ce0d2a1cd7ee8e79293f329aefdd9b4f18d7",
+      "ledger": 6101269,
+      "closed_at": "2026-12-06T04:06:33.000Z",
+      "tx_successful": true,
+      "result_code": "txSuccess",
+      "op_result_codes": [
+        "invokeHostFunctionSuccess"
+      ],
+      "details": {
+        "events": [
+          {
+            "topics": [
+              "address_frozen",
+              "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+              false
+            ],
+            "data": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "unfrozen_holder_can_send",
+      "description": "Holder tries the same transfer after the unfreeze",
+      "expected": "simulation succeeds",
+      "passed": true,
+      "simulated": true
+    },
+    {
+      "name": "registry_atomic_run",
+      "description": "Control registry freezes, unfreezes and burns through the RWA token in one transaction, checking the token after each step",
+      "expected": "run recorded with passed=true",
+      "passed": true,
+      "simulated": false,
+      "tx_hash": "ec3a7a91916f3dabd56d5966dffeade296e5b45d3a94365e2788eb86e6e0b825",
+      "ledger": 6101270,
+      "closed_at": "2026-12-06T04:06:38.000Z",
+      "tx_successful": true,
+      "result_code": "txSuccess",
+      "op_result_codes": [
+        "invokeHostFunctionSuccess"
+      ],
+      "details": {
+        "run_id": "3",
+        "steps": [
+          {
+            "control": "Freeze",
+            "call_ok": true,
+            "probe_ok": true,
+            "error_code": 0
+          },
+          {
+            "control": "Unfreeze",
+            "call_ok": true,
+            "probe_ok": true,
+            "error_code": 0
+          },
+          {
+            "control": "Seize",
+            "call_ok": true,
+            "probe_ok": true,
+            "error_code": 0
+          }
+        ]
+      }
+    }
+  ],
+  "registry_run": {
+    "contract": "CAVG2HPDRPMEVT2VN7U3OAA75SIZWNG3RP723RPR5PWL567XRR6UAXY3",
+    "run_id": "3",
+    "tx_hash": "ec3a7a91916f3dabd56d5966dffeade296e5b45d3a94365e2788eb86e6e0b825",
+    "ledger": 6101270,
+    "closed_at": "2026-12-06T04:06:38.000Z",
+    "passed": true,
+    "authorizer": "GCXTDSVY3VYRGLL2GVO3YQFUUIZCGTEAIRXEGXBDQZTZNTAVJ6ND6CWJ",
+    "attester": "GAFUSCZPMRSSTB2ZCZY3WMCV75XFHZONB7O43SNXM5THO7MY32R3WG4R",
+    "balance_before": "50000000",
+    "balance_after": "40000000",
+    "steps": [
+      {
+        "control": "Freeze",
+        "call_ok": true,
+        "probe_ok": true,
+        "error_code": 0
+      },
+      {
+        "control": "Unfreeze",
+        "call_ok": true,
+        "probe_ok": true,
+        "error_code": 0
+      },
+      {
+        "control": "Seize",
+        "call_ok": true,
+        "probe_ok": true,
+        "error_code": 0
+      }
+    ],
+    "token_events": [
+      {
+        "topics": [
+          "address_frozen",
+          "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+          true
+        ],
+        "data": {}
+      },
+      {
+        "topics": [
+          "address_frozen",
+          "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ",
+          false
+        ],
+        "data": {}
+      },
+      {
+        "topics": [
+          "burn",
+          "GANMGBNEBL7GP5DF7M3EWR6XIUCBZE4KTSPZFDPKSGLTK3EC22XKXAEQ"
+        ],
+        "data": {
+          "amount": "10000000"
+        }
+      }
+    ]
+  },
+  "summary": {
+    "passed": true,
+    "failed_steps": []
+  },
+  "notes": [
+    "CMFUND is a testnet test asset with no value.",
+    "Steps with simulated=true were run as simulations and not submitted.",
+    "Check each tx_hash on the network to confirm the steps happened as described."
+  ],
+  "signature": {
+    "algorithm": "ed25519-sha256",
+    "signer": "GAFUSCZPMRSSTB2ZCZY3WMCV75XFHZONB7O43SNXM5THO7MY32R3WG4R",
+    "hash": "6a277b35aa47b01062af1911987e10874e2a939eb979e0d46824333228556ef7",
+    "value": "QQK+7hUzhEsicDnkptpy+EBisfyMUkn/ywrgVU9s8JOJBkfkQQFLR4gcL4lUEczBTM6FMUyDXpA4D9PPC7gBCA=="
+  }
+}
