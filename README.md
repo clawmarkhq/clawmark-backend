@@ -104,7 +104,7 @@ You need Node 22+, Postgres 16 and a funded set of testnet keys. The deploy scri
 npm install
 cp .env.example .env        # then fill in the testnet secrets
 
-# Postgres on port 54330 (no Docker needed)
+# Postgres on port 54330 (no Docker needed): scripts/dev-db.sh does the next three lines
 initdb -D ../.pgdata -U clawmark --auth=trust
 pg_ctl -D ../.pgdata -o "-p 54330 -k ../.pgdata -c listen_addresses=localhost" -l ../pg.log start
 createdb -h localhost -p 54330 -U clawmark clawmark
@@ -171,6 +171,7 @@ Console routes need `Authorization: Bearer cmk_…`. The `admin` role passes eve
 | GET/POST | `/api/webhooks` `{url, event_types}` | admin |
 | DELETE | `/api/webhooks/:id` | admin |
 | GET | `/api/webhooks/:id/deliveries` | admin |
+| POST | `/api/webhooks/deliveries/:id/retry` (failed deliveries only) | admin |
 | POST | `/api/webhooks/test` | admin |
 | GET | `/api/events?source=` | any |
 | GET | `/api/audit`, `/api/users` | admin |

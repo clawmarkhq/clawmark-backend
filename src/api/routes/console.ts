@@ -228,6 +228,18 @@ export async function consoleRoutes(app: FastifyInstance) {
     ),
   );
 
+  // Puts a failed delivery back in the queue, e.g. after fixing the receiver.
+  app.post<{ Params: { id: string } }>("/api/webhooks/deliveries/:id/retry", { preHandler: requireRole("admin") }, async (req, reply) => {
+    const row = await one(
+      `update webhook_deliveries set status='pending', attempts=0, next_attempt_at=now(), last_error=null
+       where id=$1 and status='failed' returning id, event_id, status`,
+      [id.parse(req.params.id)],
+    );
+    if (!row) return reply.code(409).send({ error: "Only a failed delivery can be retried" });
+    await audit(req.user!.id, "webhook.retry", req.params.id);
+    return row;
+  });
+
   app.post("/api/webhooks/test", { preHandler: requireRole("admin") }, async (req) => {
     await emit("control_test.completed", { test: true, note: "Test delivery from the Clawmark console", by: req.user!.name });
     return { queued: true };
