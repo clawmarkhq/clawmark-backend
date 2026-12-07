@@ -1,0 +1,33 @@
+name: Scoped task
+description: A piece of work small enough for one sprint (feature, test, docs)
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [feature, testing, documentation, refactor]
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this is needed.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: What to do
+      description: The change, and the files it is likely to touch.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A checklist a reviewer can tick, including the tests that should pass.
+      value: |
+        - [ ]
+    validations:
+      required: true
