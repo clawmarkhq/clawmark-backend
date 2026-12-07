@@ -35,6 +35,11 @@ export type EventType = (typeof EVENT_TYPES)[number];
 
 const MAX_ATTEMPTS = 8;
 
+/** Wait before the next attempt: 30s, 1m, 2m, 4m, ... after attempt `attempts`. */
+export function backoffSecs(attempts: number): number {
+  return 30 * 2 ** (attempts - 1);
+}
+
 export function newSecret(): string {
   return `whsec_${randomBytes(24).toString("hex")}`;
 }
@@ -118,12 +123,11 @@ export async function deliverDue(): Promise<number> {
       );
     } else {
       const giveUp = attempts >= MAX_ATTEMPTS;
-      // 30s, 1m, 2m, 4m, ... between attempts.
-      const backoffSecs = 30 * 2 ** (attempts - 1);
+      const waitSecs = backoffSecs(attempts);
       await query(
         `update webhook_deliveries set status=$2, attempts=$3, last_status=$4, last_error=$5,
            next_attempt_at = now() + make_interval(secs => $6) where id=$1`,
-        [d.id, giveUp ? "failed" : "pending", attempts, status, error, backoffSecs],
+        [d.id, giveUp ? "failed" : "pending", attempts, status, error, waitSecs],
       );
     }
   }
