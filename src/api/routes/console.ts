@@ -7,11 +7,16 @@ import { audit, one, query } from "../../db.js";
 import { approveRequest, createRequest, listRequests, rejectRequest } from "../../services/approvals.js";
 import { startControlTest } from "../../services/controlTests.js";
 import { latestSnapshots, pollMonitor } from "../../services/monitor.js";
-import { accept, redemptionTimes, reject, settle, syncRequest } from "../../services/redemptions.js";
+import { HttpError, accept, redemptionTimes, reject, settle, syncRequest } from "../../services/redemptions.js";
 import { EVENT_TYPES, emit, newSecret } from "../../services/webhooks.js";
 import { requireRole } from "../auth.js";
 
 const id = z.coerce.number().int().positive();
+/** Cursor paging: `before` is the id of the last row the client has. */
+const page = z.object({
+  before: z.string().min(1).max(64).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+});
 
 export async function consoleRoutes(app: FastifyInstance) {
   // Every route in this plugin requires a signed-in user.
@@ -246,19 +251,27 @@ export async function consoleRoutes(app: FastifyInstance) {
   });
 
   // ----- activity and audit -----
-  app.get<{ Querystring: { source?: string } }>("/api/events", async (req) =>
-    query(
+  // Newest first. Page with ?before=<id of the last row you have>.
+  // RPC event ids are fixed-width, so ordering them as text is chronological.
+  app.get<{ Querystring: { source?: string; before?: string; limit?: string } }>("/api/events", async (req) => {
+    const { before, limit } = page.parse(req.query);
+    return query(
       `select id, source, contract_id, name, ledger, closed_at, tx_hash, topics, data from chain_events
-       where ($1::text is null or source=$1) order by ledger desc, id desc limit 200`,
-      [req.query.source ?? null],
-    ),
-  );
+       where ($1::text is null or source=$1) and ($2::text is null or id < $2)
+       order by id desc limit $3`,
+      [req.query.source ?? null, before ?? null, limit],
+    );
+  });
 
-  app.get("/api/audit", { preHandler: requireRole("admin") }, async () =>
-    query(
-      `select a.*, u.name as user_name from audit_log a left join users u on u.id=a.user_id order by a.id desc limit 200`,
-    ),
-  );
+  app.get<{ Querystring: { before?: string; limit?: string } }>("/api/audit", { preHandler: requireRole("admin") }, async (req) => {
+    const { before, limit } = page.parse(req.query);
+    if (before !== undefined && !/^\d+$/.test(before)) throw new HttpError(400, "before must be an audit entry id");
+    return query(
+      `select a.*, u.name as user_name from audit_log a left join users u on u.id=a.user_id
+       where ($1::bigint is null or a.id < $1) order by a.id desc limit $2`,
+      [before ?? null, limit],
+    );
+  });
 
   app.get("/api/users", { preHandler: requireRole("admin") }, async () =>
     query("select id, name, roles, disabled, created_at from users order by id"),

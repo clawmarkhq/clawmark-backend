@@ -173,8 +173,10 @@ Console routes need `Authorization: Bearer cmk_…`. The `admin` role passes eve
 | GET | `/api/webhooks/:id/deliveries` | admin |
 | POST | `/api/webhooks/deliveries/:id/retry` (failed deliveries only) | admin |
 | POST | `/api/webhooks/test` | admin |
-| GET | `/api/events?source=` | any |
-| GET | `/api/audit`, `/api/users` | admin |
+| GET | `/api/events?source=&before=&limit=` | any |
+| GET | `/api/audit?before=&limit=`, `/api/users` | admin |
+
+`/api/events` and `/api/audit` return newest first, 100 rows by default and 200 at most. To get the next page, pass the `id` of the last row you received as `before`.
 
 Amounts in `/api/approvals` are base units: CMUSD and CMFUND both have 7 decimals. A cash reference passed to `settle` is never returned by public routes.
 
