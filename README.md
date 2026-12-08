@@ -136,6 +136,8 @@ Ports: the API listens on **4330** and the frontend runs on **3330**. CORS allow
 
 ## API
 
+Machine-readable spec: [docs/openapi.yaml](docs/openapi.yaml) (OpenAPI 3.0). A test fails if a route is added to the code without being added to the spec.
+
 Console routes need `Authorization: Bearer cmk_…`. The `admin` role passes every role check.
 
 ### Public (no auth)
