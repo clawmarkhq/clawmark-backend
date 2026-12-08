@@ -5,6 +5,7 @@
  *   { "id": "<event id>", "type": "redemption.settled", "created_at": "...", "data": {...} }
  * and a signature header:
  *   Clawmark-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<body>")>
+ * (plus a second v1=... signed with the old secret for 24 hours after a rotation)
  * Receivers should recompute the HMAC with their subscription secret, compare
  * in constant time, and reject timestamps older than a few minutes.
  *
@@ -44,12 +45,23 @@ export function newSecret(): string {
   return `whsec_${randomBytes(24).toString("hex")}`;
 }
 
-export function signPayload(secret: string, body: string, timestamp: number): string {
-  const mac = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
-  return `t=${timestamp},v1=${mac}`;
+/**
+ * Builds the `Clawmark-Signature` header. During a secret rotation pass the
+ * previous secret too: the header then carries two `v1` signatures and a
+ * receiver that knows either secret can verify it.
+ */
+export function signPayload(secret: string, body: string, timestamp: number, previousSecret?: string | null): string {
+  const mac = (key: string) => createHmac("sha256", key).update(`${timestamp}.${body}`).digest("hex");
+  const parts = [`t=${timestamp}`, `v1=${mac(secret)}`];
+  if (previousSecret) parts.push(`v1=${mac(previousSecret)}`);
+  return parts.join(",");
 }
 
-/** Verifies a `Clawmark-Signature` header. Exported for receivers and tests. */
+/**
+ * Verifies a `Clawmark-Signature` header against one secret. Exported for
+ * receivers and tests. Accepts the header if ANY of its `v1` signatures
+ * matches, so it works during a rotation.
+ */
 export function verifySignature(
   secret: string,
   body: string,
@@ -57,12 +69,16 @@ export function verifySignature(
   toleranceSecs = 300,
   now = Math.floor(Date.now() / 1000),
 ): boolean {
-  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=", 2) as [string, string]));
-  const t = Number(parts.t);
-  if (!Number.isFinite(t) || Math.abs(now - t) > toleranceSecs || !parts.v1) return false;
+  const pairs = header.split(",").map((p) => p.split("=", 2) as [string, string]);
+  const t = Number(pairs.find(([k]) => k === "t")?.[1]);
+  if (!Number.isFinite(t) || Math.abs(now - t) > toleranceSecs) return false;
   const expected = Buffer.from(signPayload(secret, body, t).split("v1=")[1], "hex");
-  const given = Buffer.from(parts.v1, "hex");
-  return expected.length === given.length && timingSafeEqual(expected, given);
+  return pairs
+    .filter(([k]) => k === "v1")
+    .some(([, v]) => {
+      const given = Buffer.from(v ?? "", "hex");
+      return given.length === expected.length && timingSafeEqual(given, expected);
+    });
 }
 
 /**
