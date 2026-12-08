@@ -221,6 +221,8 @@ function verify(secret, rawBody, header, toleranceSecs = 300) {
 }
 ```
 
+Verified examples for other languages are in [docs/receivers/](docs/receivers/): [Python](docs/receivers/python.py) (with a small receiver you can run) and [Ruby](docs/receivers/ruby.rb). Each is standard library only and handles the rotation case.
+
 ### Rotating a secret
 
 `POST /api/webhooks/:id/rotate-secret` returns a new secret, shown once. For the next 24 hours each delivery carries two `v1` signatures, one per secret. Deploy the new secret to your receiver at any point in that window; a receiver that follows the example above accepts a header signed by either. After 24 hours only the new secret signs.
