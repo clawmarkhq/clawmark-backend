@@ -233,6 +233,22 @@ export async function consoleRoutes(app: FastifyInstance) {
     ),
   );
 
+  // Replaces the signing secret. For 24 hours deliveries are signed with both
+  // the new and the old secret, so the receiver can switch without gaps.
+  // The new secret is shown once, here.
+  app.post<{ Params: { id: string } }>("/api/webhooks/:id/rotate-secret", { preHandler: requireRole("admin") }, async (req, reply) => {
+    const secret = newSecret();
+    const row = await one(
+      `update webhook_subscriptions
+         set previous_secret = secret, previous_secret_expires_at = now() + interval '24 hours', secret = $2
+       where id=$1 and active returning id, url, previous_secret_expires_at as old_secret_valid_until`,
+      [id.parse(req.params.id), secret],
+    );
+    if (!row) return reply.code(404).send({ error: "No active webhook with that id" });
+    await audit(req.user!.id, "webhook.rotate_secret", req.params.id);
+    return { ...row, secret };
+  });
+
   // Puts a failed delivery back in the queue, e.g. after fixing the receiver.
   app.post<{ Params: { id: string } }>("/api/webhooks/deliveries/:id/retry", { preHandler: requireRole("admin") }, async (req, reply) => {
     const row = await one(

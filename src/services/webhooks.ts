@@ -105,8 +105,10 @@ export async function deliverDue(): Promise<number> {
     secret: string;
     payload: unknown;
     attempts: number;
+    previous_secret: string | null;
   }>(
-    `select d.id, s.url, s.secret, d.payload, d.attempts
+    `select d.id, s.url, s.secret, d.payload, d.attempts,
+       case when s.previous_secret_expires_at > now() then s.previous_secret end as previous_secret
      from webhook_deliveries d join webhook_subscriptions s on s.id = d.subscription_id
      where d.status = 'pending' and d.next_attempt_at <= now() and s.active
      order by d.id limit 25`,
@@ -121,7 +123,7 @@ export async function deliverDue(): Promise<number> {
         headers: {
           "content-type": "application/json",
           "user-agent": "clawmark-webhooks/0.1",
-          "clawmark-signature": signPayload(d.secret, body, Math.floor(Date.now() / 1000)),
+          "clawmark-signature": signPayload(d.secret, body, Math.floor(Date.now() / 1000), d.previous_secret),
         },
         body,
         signal: AbortSignal.timeout(10_000),
