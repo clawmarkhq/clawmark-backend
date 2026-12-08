@@ -169,6 +169,7 @@ Console routes need `Authorization: Bearer cmk_…`. The `admin` role passes eve
 | POST | `/api/approvals` `{asset, action, target, amount, reason}` | maker |
 | POST | `/api/approvals/:id/approve` `{note?}`, `/api/approvals/:id/reject` `{note?}` | checker (not the maker) |
 | GET/POST | `/api/webhooks` `{url, event_types}` | admin |
+| POST | `/api/webhooks/:id/rotate-secret` (new secret shown once; old one also signs for 24 hours) | admin |
 | DELETE | `/api/webhooks/:id` | admin |
 | GET | `/api/webhooks/:id/deliveries` | admin |
 | POST | `/api/webhooks/deliveries/:id/retry` (failed deliveries only) | admin |
@@ -206,14 +207,23 @@ To verify a delivery in Node:
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 function verify(secret, rawBody, header, toleranceSecs = 300) {
-  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=", 2)));
-  const t = Number(parts.t);
+  const pairs = header.split(",").map((p) => p.split("=", 2));
+  const t = Number(pairs.find(([k]) => k === "t")?.[1]);
   if (!t || Math.abs(Date.now() / 1000 - t) > toleranceSecs) return false;
   const expected = createHmac("sha256", secret).update(`${t}.${rawBody}`).digest();
-  const given = Buffer.from(parts.v1 ?? "", "hex");
-  return given.length === expected.length && timingSafeEqual(given, expected);
+  // During a secret rotation the header has two v1 values; accept either.
+  return pairs
+    .filter(([k]) => k === "v1")
+    .some(([, v]) => {
+      const given = Buffer.from(v ?? "", "hex");
+      return given.length === expected.length && timingSafeEqual(given, expected);
+    });
 }
 ```
+
+### Rotating a secret
+
+`POST /api/webhooks/:id/rotate-secret` returns a new secret, shown once. For the next 24 hours each delivery carries two `v1` signatures, one per secret. Deploy the new secret to your receiver at any point in that window; a receiver that follows the example above accepts a header signed by either. After 24 hours only the new secret signs.
 
 `id` is stable, so a receiver can drop duplicates. A failed delivery is retried with exponential backoff, up to 8 attempts.
 
