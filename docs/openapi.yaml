@@ -1,0 +1,473 @@
+openapi: 3.0.3
+info:
+  title: Clawmark backend API
+  version: 0.1.0
+  description: |
+    REST API of clawmark-backend. Public routes need no authentication. Console
+    routes need `Authorization: Bearer cmk_...`; the `admin` role passes every
+    role check. Token amounts are base-unit strings (7 decimals for CMUSD and
+    CMFUND). Errors are `{ "error": "message" }`.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:4330
+    description: Local development
+tags:
+  - name: public
+  - name: redemptions
+  - name: control tests
+  - name: monitor
+  - name: approvals
+  - name: webhooks
+  - name: records
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: Console token, `cmk_` followed by 48 hex characters.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Before:
+      name: before
+      in: query
+      description: Id of the last row already received; returns older rows.
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
+  responses:
+    Unauthorized:
+      description: Missing or invalid token.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: The user's roles do not allow this.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Conflict:
+      description: The object is not in a state that allows this.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Redemption:
+      type: object
+      properties:
+        id: { type: string }
+        asset_contract: { type: string }
+        holder: { type: string }
+        amount: { type: string, description: Base units. }
+        status: { type: string, enum: [Requested, Accepted, Settled, Rejected, Cancelled, Reclaimed, Seized] }
+        requested_at: { type: string, format: date-time }
+        ack_deadline: { type: string, format: date-time }
+        settle_deadline: { type: string, format: date-time }
+        accepted_at: { type: string, format: date-time, nullable: true }
+        closed_at: { type: string, format: date-time, nullable: true }
+        breached: { type: boolean }
+        cash_ref_hash: { type: string, nullable: true }
+        rail: { type: string, nullable: true }
+        reason: { type: string, nullable: true }
+    ControlTest:
+      type: object
+      properties:
+        id: { type: integer }
+        asset_id: { type: string }
+        status: { type: string, enum: [running, passed, failed, error] }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time, nullable: true }
+        registry_run_id: { type: string, nullable: true }
+        registry_tx: { type: string, nullable: true }
+        evidence_hash: { type: string, nullable: true }
+        evidence_uri: { type: string, nullable: true }
+        evidence_attach_tx: { type: string, nullable: true }
+    Approval:
+      type: object
+      properties:
+        id: { type: integer }
+        asset_id: { type: string }
+        action: { type: string, enum: [mint, burn] }
+        target: { type: string }
+        amount: { type: string }
+        reason: { type: string }
+        status: { type: string, enum: [pending, rejected, executing, executed, failed] }
+        maker_name: { type: string }
+        checker_name: { type: string, nullable: true }
+        tx_hash: { type: string, nullable: true }
+    Alert:
+      type: object
+      properties:
+        id: { type: string }
+        target: { type: string }
+        kind: { type: string }
+        severity: { type: string, enum: [critical, warning, info] }
+        summary: { type: string }
+        details: { type: object }
+        created_at: { type: string, format: date-time }
+        acknowledged_at: { type: string, format: date-time, nullable: true }
+paths:
+  /health:
+    get:
+      tags: [public]
+      summary: Network and latest ledger
+      responses:
+        "200": { description: "OK" }
+  /public/overview:
+    get:
+      tags: [public]
+      summary: Contracts and assets
+      responses:
+        "200": { description: "OK" }
+  /public/redemption-times:
+    get:
+      tags: [public]
+      summary: Per-asset redemption statistics, policy and on-chain counters
+      responses:
+        "200": { description: "OK" }
+  /public/redemptions:
+    get:
+      tags: [public]
+      summary: Recently settled redemptions, without cash references
+      parameters:
+        - { name: asset, in: query, schema: { type: string }, description: "Asset id, e.g. CMUSD" }
+        - { name: limit, in: query, schema: { type: integer, maximum: 100, default: 20 } }
+      responses:
+        "200": { description: "OK" }
+  /public/control-tests:
+    get:
+      tags: [public]
+      summary: Finished control tests with evidence links
+      parameters:
+        - { name: asset, in: query, schema: { type: string } }
+      responses:
+        "200": { description: "OK" }
+  /public/evidence/{file}:
+    get:
+      tags: [public]
+      summary: A signed evidence pack
+      parameters:
+        - { name: file, in: path, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}(\\.json)?$" }, description: SHA-256 of the pack. }
+      responses:
+        "200": { description: "The pack, `clawmark.evidence/v1`." }
+        "404": { description: "No pack with that hash." }
+  /api/me:
+    get:
+      tags: [public]
+      summary: The signed-in user, network, contracts and which signing keys are configured
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "OK" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/overview:
+    get:
+      tags: [public]
+      summary: Counts of open work and per-asset statistics
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "OK" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/assets:
+    get:
+      tags: [public]
+      summary: Assets under control
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "OK" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/redemptions:
+    get:
+      tags: [redemptions]
+      summary: Redemption requests (role operator or viewer)
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string }, description: "Comma separated, e.g. Requested,Accepted" }
+        - { name: asset, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Redemption" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/redemptions/{id}:
+    get:
+      tags: [redemptions]
+      summary: One request with its contract events; operators also get the plain cash reference
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: "OK" }
+        "404": { description: "Not found." }
+  /api/redemptions/{id}/accept:
+    post:
+      tags: [redemptions]
+      summary: Accept a request on chain (operator)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: "The updated request." }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/redemptions/{id}/reject:
+    post:
+      tags: [redemptions]
+      summary: Reject a request; the escrow returns to the holder (operator)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, pattern: "^[a-z0-9_]{1,32}$" }
+      responses:
+        "200": { description: "The updated request." }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/redemptions/{id}/settle:
+    post:
+      tags: [redemptions]
+      summary: Burn the escrow and record the hash of the cash reference (operator)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cash_ref, rail]
+              properties:
+                cash_ref: { type: string, minLength: 4, description: Kept private; only its SHA-256 goes on chain. }
+                rail: { type: string, pattern: "^[a-z0-9_]{1,32}$" }
+      responses:
+        "200": { description: "The updated request." }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/redemptions/{id}/sync:
+    post:
+      tags: [redemptions]
+      summary: Re-read a request from the chain (operator)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: "The refreshed request." }
+  /api/control-tests:
+    get:
+      tags: [control tests]
+      summary: Control tests, newest first
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ControlTest" } } } }
+    post:
+      tags: [control tests]
+      summary: Start a control test in the background (operator)
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asset]
+              properties:
+                asset: { type: string, example: CMUSD }
+                amount: { type: string, default: "1", description: Whole tokens, up to 7 decimals. }
+      responses:
+        "200": { description: "`{ id }`, or `{ id, already_running: true }`." }
+  /api/control-tests/{id}:
+    get:
+      tags: [control tests]
+      summary: One test with its full evidence pack
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: "OK" }
+        "404": { description: "Not found." }
+  /api/monitor:
+    get:
+      tags: [monitor]
+      summary: Latest snapshot of each monitored target
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "OK" }
+  /api/monitor/poll:
+    post:
+      tags: [monitor]
+      summary: Check all targets now (operator)
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "`{ checked, alerts }`." }
+  /api/alerts:
+    get:
+      tags: [monitor]
+      summary: Alerts, newest first
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: open, in: query, schema: { type: string, enum: ["1"] }, description: Only unacknowledged alerts. }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Alert" } } } }
+  /api/alerts/{id}/ack:
+    post:
+      tags: [monitor]
+      summary: Acknowledge an alert (operator)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: "The alert, or `{ already_acknowledged: true }`." }
+  /api/approvals:
+    get:
+      tags: [approvals]
+      summary: Mint and burn requests
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, rejected, executing, executed, failed] } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Approval" } } } }
+    post:
+      tags: [approvals]
+      summary: File a mint or burn request (maker)
+      description: For classic assets, burn is a clawback from the target address.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asset, action, target, amount, reason]
+              properties:
+                asset: { type: string, example: CMUSD }
+                action: { type: string, enum: [mint, burn] }
+                target: { type: string, description: A G... account or C... contract address. }
+                amount: { type: string, pattern: "^\\d+$", description: Base units. }
+                reason: { type: string, minLength: 3 }
+      responses:
+        "200": { description: "The new request, status `pending`." }
+  /api/approvals/{id}/approve:
+    post:
+      tags: [approvals]
+      summary: Approve and execute (checker, never the maker)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { note: { type: string } } } } }
+      responses:
+        "200": { description: "The request, `executed` with a transaction hash or `failed` with an error." }
+        "403": { description: "The caller is the maker, or lacks the checker role." }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/approvals/{id}/reject:
+    post:
+      tags: [approvals]
+      summary: Reject (checker, never the maker)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { note: { type: string } } } } }
+      responses:
+        "200": { description: "The rejected request." }
+        "403": { description: "The caller is the maker, or lacks the checker role." }
+  /api/webhooks:
+    get:
+      tags: [webhooks]
+      summary: Subscriptions and the list of event types (admin)
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "OK" }
+    post:
+      tags: [webhooks]
+      summary: Create a subscription (admin)
+      description: The signing secret is returned once, here.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, event_types]
+              properties:
+                url: { type: string, format: uri }
+                event_types: { type: array, minItems: 1, items: { type: string }, description: 'Event types, or "*" for all.' }
+      responses:
+        "200": { description: "`{ id, url, event_types, active, secret }`." }
+  /api/webhooks/{id}:
+    delete:
+      tags: [webhooks]
+      summary: Disable a subscription (admin)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: "`{ ok: true }`." }
+  /api/webhooks/{id}/deliveries:
+    get:
+      tags: [webhooks]
+      summary: Recent deliveries of a subscription (admin)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: "OK" }
+  /api/webhooks/{id}/rotate-secret:
+    post:
+      tags: [webhooks]
+      summary: Replace the signing secret (admin)
+      description: Returns the new secret once. For 24 hours deliveries carry two `v1` signatures, one per secret.
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: "`{ id, url, old_secret_valid_until, secret }`." }
+        "404": { description: "No active webhook with that id." }
+  /api/webhooks/deliveries/{id}/retry:
+    post:
+      tags: [webhooks]
+      summary: Re-queue a failed delivery (admin)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: "The delivery, now `pending`." }
+        "409": { description: "Only a failed delivery can be retried." }
+  /api/webhooks/test:
+    post:
+      tags: [webhooks]
+      summary: Queue a test event to every matching subscription (admin)
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "`{ queued: true }`." }
+  /api/events:
+    get:
+      tags: [records]
+      summary: Indexed chain events, newest first
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: source, in: query, schema: { type: string }, description: "queue, registry or asset:<id>" }
+        - { $ref: "#/components/parameters/Before" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200": { description: "OK" }
+  /api/audit:
+    get:
+      tags: [records]
+      summary: Audit log, newest first (admin)
+      security: [{ bearer: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Before" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200": { description: "OK" }
+  /api/users:
+    get:
+      tags: [records]
+      summary: Console users (admin)
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "OK" }
