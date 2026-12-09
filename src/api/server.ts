@@ -8,8 +8,8 @@ import { userFromRequest } from "./auth.js";
 import { consoleRoutes } from "./routes/console.js";
 import { publicRoutes } from "./routes/public.js";
 
-export async function buildServer() {
-  const app = Fastify({ logger: { level: "info" } });
+export async function buildServer(opts: { logger?: boolean } = {}) {
+  const app = Fastify({ logger: opts.logger === false ? false : { level: "info" } });
   await app.register(cors, { origin: env.CORS_ORIGINS.split(",").map((s) => s.trim()) });
 
   app.decorateRequest("user", null);

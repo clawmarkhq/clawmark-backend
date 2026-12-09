@@ -13,7 +13,7 @@
     "start": "node dist/index.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --import tsx --test test/*.test.ts",
+    "test": "node --import tsx --test \"test/**/*.test.ts\"",
     "migrate": "tsx src/cli/migrate.ts",
     "user:create": "tsx src/cli/create-user.ts",
     "control:run": "tsx src/cli/run-control-test.ts",
