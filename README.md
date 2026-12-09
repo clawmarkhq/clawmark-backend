@@ -116,7 +116,7 @@ npm run user:create -- chidi checker
 npm run user:create -- obi operator,viewer
 
 npm run dev                 # API on :4330 plus worker loops
-npm test                    # unit tests
+npm test                    # unit tests, plus API tests if a local Postgres is reachable
 ```
 
 `user:create` prints the user's console token once. Only its SHA-256 is stored.

@@ -21,10 +21,10 @@ Most work needs no Stellar keys: leave the `*_SECRET` variables empty and the fe
 
 ```bash
 npm run typecheck
-npm test                   # node:test, no database or network needed
+npm test                   # node:test; no network needed
 ```
 
-CI runs both on every push.
+Unit tests need nothing. The API tests in `test/api/` create a throwaway database on a local Postgres (the one from `scripts/dev-db.sh`, or any server named by `TEST_DATABASE_ADMIN_URL`) and drop it afterwards. If no Postgres is reachable they are skipped, and the output says so. CI runs both on every push, with a Postgres service.
 
 ## Picking up an issue
 
@@ -34,7 +34,7 @@ CI runs both on every push.
 
 ## What a pull request needs
 
-- **Tests** for new logic. Pure functions go in `test/*.test.ts`. If a change needs the database, say in the PR how you tested it.
+- **Tests** for new logic. Pure functions go in `test/*.test.ts`. Routes and anything that touches the database go in `test/api/`, using the helpers in `test/helpers/`. No test may call the network or sign a transaction.
 - **Validation.** Every route parses its input with zod. Errors the caller can fix are `HttpError` with a 4xx status and a plain-English message.
 - **Audit.** Anything that changes state on behalf of a user writes to the audit log with `audit()`.
 - **Schema changes** go in a new numbered file in `migrations/`. Never edit a migration that has shipped.
