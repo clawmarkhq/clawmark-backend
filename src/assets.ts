@@ -2,6 +2,7 @@
  * The assets the desk manages. They come from the deployment file and are
  * mirrored into the `assets` table so other tables can reference them.
  */
+import { HttpError } from "./http-error.js";
 import { Asset } from "@stellar/stellar-sdk";
 import { deployment } from "./config.js";
 import { query } from "./db.js";
@@ -34,7 +35,7 @@ export const assets: ManagedAsset[] = Object.entries(deployment.assets).map(([id
 
 export function assetById(id: string): ManagedAsset {
   const a = assets.find((x) => x.id === id);
-  if (!a) throw new Error(`Unknown asset ${id}`);
+  if (!a) throw new HttpError(404, `Unknown asset ${id}`);
   return a;
 }
 

@@ -2,6 +2,7 @@
  * Redemption operations: mirror the on-chain queue, act on requests, and
  * compute the timing figures for the public page.
  */
+import { HttpError } from "../http-error.js";
 import { assetByContract } from "../assets.js";
 import { deployment, env, network, signer } from "../config.js";
 import { audit, one, query } from "../db.js";
@@ -66,11 +67,8 @@ async function requireOpen(id: number) {
   return r;
 }
 
-export class HttpError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
-}
+// Kept here as well so existing imports of HttpError from this module still work.
+export { HttpError };
 
 async function act(method: string, args: Parameters<typeof invoke>[0]["args"]): Promise<TxOutcome> {
   return invoke({ contractId: QUEUE, method, args, source: signer("operator") });
