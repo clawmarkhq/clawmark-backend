@@ -147,9 +147,11 @@ Console routes need `Authorization: Bearer cmk_…`. The `admin` role passes eve
 | GET | `/health` | Network and latest ledger |
 | GET | `/public/overview` | Contracts and assets (assets carry `test_asset: true` on testnet) |
 | GET | `/public/redemption-times` | Per asset: median, p90 and max settle time, on-time rate, counts, on-chain stats and policy |
-| GET | `/public/redemptions?asset=&limit=` | Recently settled redemptions (no cash references) |
+| GET | `/public/redemptions?asset=&limit=` | Recently settled redemptions, newest first, limit 100 at most. An unknown `asset` is a 404 |
 | GET | `/public/control-tests?asset=` | Finished control tests with evidence links |
 | GET | `/public/evidence/:sha256.json` | An evidence pack by hash |
+
+What the public endpoints leave out, and `test/api/public*.test.ts` checks it: the holder's `payout_ref`, plain cash references, alerts, approvals, user names, and control tests that are still running or ended in an error. Only the hash of a cash reference is shown, and it is already on chain.
 
 ### Console
 
