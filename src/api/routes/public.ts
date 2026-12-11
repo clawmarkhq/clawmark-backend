@@ -36,8 +36,12 @@ export async function publicRoutes(app: FastifyInstance) {
     assets: await redemptionTimes(),
   }));
 
-  app.get<{ Querystring: { asset?: string; limit?: string } }>("/public/redemptions", async (req) => {
-    const contract = req.query.asset ? assets.find((a) => a.id === req.query.asset)?.contractId : undefined;
+  app.get<{ Querystring: { asset?: string; limit?: string } }>("/public/redemptions", async (req, reply) => {
+    // An asset we do not manage is an error, not "no filter": silently
+    // returning every asset's redemptions would answer a different question.
+    const known = req.query.asset ? assets.find((a) => a.id === req.query.asset) : undefined;
+    if (req.query.asset && !known) return reply.code(404).send({ error: `Unknown asset ${req.query.asset}` });
+    const contract = known?.contractId;
     const limit = Math.min(Number(req.query.limit ?? 20) || 20, 100);
     return { items: await recentSettled(contract, limit) };
   });

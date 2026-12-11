@@ -139,6 +139,7 @@ paths:
         - { name: limit, in: query, schema: { type: integer, maximum: 100, default: 20 } }
       responses:
         "200": { description: "OK" }
+        "404": { description: "Unknown asset id." }
   /public/control-tests:
     get:
       tags: [public]
